@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Examen – Cloud Computing</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --card: #1a2235;
+    --border: #2a3a55;
+    --accent: #3b82f6;
+    --accent2: #06b6d4;
+    --success: #10b981;
+    --error: #ef4444;
+    --warning: #f59e0b;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 3rem;
+    position: relative;
+  }
+
+  .header::before {
+    content: '';
+    display: block;
+    width: 80px;
+    height: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    margin: 0 auto 1.5rem;
+    border-radius: 2px;
+  }
+
+  .header h1 {
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    font-weight: 800;
+    letter-spacing: -1px;
+    background: linear-gradient(135deg, #fff 30%, var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .header .meta {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 0.75rem;
+    letter-spacing: 1px;
+  }
+
+  .score-bar {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.75rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 860px;
+    margin: 0 auto 2.5rem;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .score-stat { text-align: center; }
+  .score-stat .val {
+    font-size: 1.8rem;
+    font-weight: 800;
+    font-family: 'Space Mono', monospace;
+    color: var(--accent2);
+  }
+  .score-stat .lbl {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 2px;
+    letter-spacing: 0.5px;
+  }
+
+  .progress-wrap { flex: 1; min-width: 180px; }
+  .progress-track {
+    background: var(--border);
+    border-radius: 4px;
+    height: 8px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 4px;
+    transition: width 0.5s ease;
+    width: 0%;
+  }
+  .progress-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  .exam { max-width: 860px; margin: 0 auto; }
+
+  .section-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent2);
+    margin: 2.5rem 0 1rem;
+    padding-left: 1rem;
+    border-left: 3px solid var(--accent2);
+  }
+
+  .question-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+    transition: border-color 0.2s;
+    position: relative;
+  }
+
+  .question-card.answered-correct { border-color: var(--success); }
+  .question-card.answered-wrong { border-color: var(--error); }
+
+  .q-header {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+    margin-bottom: 1.1rem;
+  }
+
+  .q-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    background: var(--surface);
+    border-radius: 6px;
+    padding: 3px 8px;
+    white-space: nowrap;
+    margin-top: 2px;
+  }
+
+  .q-text { font-size: 1rem; font-weight: 600; line-height: 1.5; }
+
+  .options { display: flex; flex-direction: column; gap: 0.6rem; }
+
+  .option {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-size: 0.92rem;
+  }
+
+  .option:hover:not(.disabled) { border-color: var(--accent); background: #1e2d47; }
+
+  .option input[type="radio"],
+  .option input[type="checkbox"] {
+    accent-color: var(--accent);
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+  }
+
+  .option.correct { border-color: var(--success); background: rgba(16,185,129,0.08); }
+  .option.wrong { border-color: var(--error); background: rgba(239,68,68,0.08); }
+  .option.disabled { cursor: default; pointer-events: none; }
+
+  .badge {
+    margin-left: auto;
+    font-size: 0.7rem;
+    font-family: 'Space Mono', monospace;
+    padding: 2px 7px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .badge.ok { background: rgba(16,185,129,0.15); color: var(--success); }
+  .badge.nope { background: rgba(239,68,68,0.15); color: var(--error); }
+
+  .explain {
+    margin-top: 0.9rem;
+    padding: 0.8rem 1rem;
+    background: rgba(59,130,246,0.07);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    font-size: 0.85rem;
+    color: #93c5fd;
+    line-height: 1.5;
+    display: none;
+  }
+  .explain.show { display: block; }
+
+  /* Open questions */
+  .open-q textarea {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    padding: 0.75rem 1rem;
+    resize: vertical;
+    min-height: 90px;
+    margin-top: 0.75rem;
+    transition: border-color 0.2s;
+  }
+  .open-q textarea:focus { outline: none; border-color: var(--accent); }
+  .model-answer {
+    margin-top: 0.8rem;
+    padding: 0.8rem 1rem;
+    background: rgba(6,182,212,0.07);
+    border-left: 3px solid var(--accent2);
+    border-radius: 0 8px 8px 0;
+    font-size: 0.85rem;
+    color: #67e8f9;
+    line-height: 1.5;
+    display: none;
+  }
+  .model-answer.show { display: block; }
+  .model-answer strong { color: #fff; }
+
+  /* True/False */
+  .tf-options { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+  .tf-btn {
+    flex: 1;
+    min-width: 100px;
+    padding: 0.7rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .tf-btn:hover:not(.disabled) { border-color: var(--accent); }
+  .tf-btn.selected-correct { border-color: var(--success); background: rgba(16,185,129,0.12); color: var(--success); }
+  .tf-btn.selected-wrong { border-color: var(--error); background: rgba(239,68,68,0.12); color: var(--error); }
+  .tf-btn.reveal-correct { border-color: var(--success); background: rgba(16,185,129,0.06); color: var(--success); }
+
+  .actions {
+    max-width: 860px;
+    margin: 2.5rem auto 0;
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 0.85rem 2rem;
+    border-radius: 8px;
+    border: none;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.3px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+  }
+  .btn-primary:hover { opacity: 0.88; transform: translateY(-1px); }
+  .btn-secondary {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--accent); }
+
+  .result-box {
+    max-width: 860px;
+    margin: 2rem auto 0;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2rem;
+    text-align: center;
+    display: none;
+  }
+  .result-box.show { display: block; }
+  .result-grade {
+    font-size: 3.5rem;
+    font-weight: 800;
+    font-family: 'Space Mono', monospace;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .result-msg { margin-top: 0.5rem; color: var(--muted); font-size: 0.95rem; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Examen — Cloud Computing</h1>
+  <p class="meta">30 QUESTIONS · QCM + VRAI/FAUX + QUESTIONS OUVERTES · /30 pts</p>
+</div>
+
+<div class="score-bar">
+  <div class="score-stat">
+    <div class="val" id="scoreVal">0</div>
+    <div class="lbl">Points</div>
+  </div>
+  <div class="score-stat">
+    <div class="val" id="answeredVal">0</div>
+    <div class="lbl">Répondues</div>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div class="progress-label" id="progressLabel">0 / 30 questions</div>
+  </div>
+  <div class="score-stat">
+    <div class="val" id="pctVal">0%</div>
+    <div class="lbl">Score</div>
+  </div>
+</div>
+
+<div class="exam" id="examContainer"></div>
+
+<div class="actions">
+  <button class="btn btn-primary" onclick="submitExam()">Corriger l'examen</button>
+  <button class="btn btn-secondary" onclick="resetExam()">Recommencer</button>
+</div>
+
+<div class="result-box" id="resultBox">
+  <div class="result-grade" id="resultGrade"></div>
+  <div class="result-msg" id="resultMsg"></div>
+</div>
+
+<script>
+const questions = [
+  // ── PARTIE 1 : Fondamentaux ──────────────────────────────────────────────
+  {
+    section: "Partie 1 — Fondamentaux et Définitions",
+    type: "qcm",
+    text: "Selon le NIST, le Cloud Computing est défini comme un modèle permettant un accès réseau à la demande à des ressources partagées configurables. Quel organisme a publié cette définition officielle en 2011 ?",
+    options: ["IEEE", "ISO", "NIST", "ITU"],
+    correct: [2],
+    explain: "Le NIST (National Institute of Standards and Technology) a publié la définition de référence du Cloud Computing en 2009, puis une mise à jour en 2011."
+  },
+  {
+    type: "qcm",
+    text: "Combien de caractéristiques essentielles le NIST attribue-t-il au Cloud Computing ?",
+    options: ["3", "4", "5", "6"],
+    correct: [2],
+    explain: "Le NIST définit 5 caractéristiques essentielles : libre-service à la demande, accès réseau large, mutualisation des ressources, élasticité rapide et service mesuré."
+  },
+  {
+    type: "tf",
+    text: "Un service d'hébergement de site web traditionnel est considéré comme un service Cloud selon la définition du NIST.",
+    correct: false,
+    explain: "Non. Le simple hébergement ne remplit pas les 5 caractéristiques essentielles du Cloud (notamment l'élasticité rapide et la mutualisation des ressources). C'est pourquoi le NIST a clarifié la définition."
+  },
+  {
+    type: "qcm",
+    text: "Qu'est-ce que le TCO (Total Cost of Ownership) informatique ?",
+    options: [
+      "Le coût d'achat initial d'un serveur",
+      "L'ensemble des coûts liés à l'acquisition, l'exploitation, la maintenance et la fin de vie d'un système IT",
+      "Le coût mensuel d'un abonnement Cloud",
+      "Le tarif horaire des techniciens informatiques"
+    ],
+    correct: [1],
+    explain: "Le TCO intègre les coûts directs (matériel, licences), indirects (formation, énergie) et cachés (pannes, migrations, vendor lock-in)."
+  },
+  {
+    type: "qcm",
+    text: "Quel était le principal problème des serveurs physiques traditionnels qui a conduit à l'émergence du Cloud ?",
+    options: [
+      "Un débit réseau trop élevé",
+      "Une sur-utilisation permanente du processeur",
+      "Une sous-utilisation des ressources (souvent inférieure à 15%)",
+      "L'impossibilité de connecter plusieurs clients"
+    ],
+    correct: [2],
+    explain: "Les serveurs physiques dédiés par application n'utilisaient souvent qu'une fraction de leurs ressources, entraînant un gaspillage et des coûts disproportionnés."
+  },
+  {
+    type: "tf",
+    text: "Le terme 'Cloud Computing' a d'abord été utilisé par Amazon Web Services lors du lancement de EC2 en 2006.",
+    correct: false,
+    explain: "C'est Compaq qui fait référence au Cloud Computing dans un document interne dès 1996, et le professeur Ramnath Chellappa en donne une première définition en 1997. AWS a lancé EC2 en 2006, mais n'est pas l'inventeur du terme."
+  },
+
+  // ── PARTIE 2 : Modèles de services ───────────────────────────────────────
+  {
+    section: "Partie 2 — Modèles de Services (IaaS, PaaS, SaaS)",
+    type: "qcm",
+    text: "Dans le modèle IaaS, quelle est la responsabilité principale de l'utilisateur ?",
+    options: [
+      "Il gère uniquement ses données",
+      "Il est responsable des applications, des runtimes, de l'OS et des données",
+      "Il n'a aucune responsabilité, tout est géré par le fournisseur",
+      "Il gère uniquement le réseau physique"
+    ],
+    correct: [1],
+    explain: "En IaaS, le fournisseur gère la virtualisation, le matériel et le réseau physique. L'utilisateur prend en charge l'OS, les middlewares, les runtimes, les applications et les données."
+  },
+  {
+    type: "qcm",
+    text: "Quel modèle de service Cloud est idéalement destiné aux développeurs qui veulent déployer des applications sans gérer l'infrastructure sous-jacente ?",
+    options: ["IaaS", "PaaS", "SaaS", "FaaS"],
+    correct: [1],
+    explain: "Le PaaS (Platform as a Service) fournit un environnement de développement clé en main (langages, bibliothèques, outils) permettant aux développeurs de se concentrer sur le code."
+  },
+  {
+    type: "qcm",
+    text: "Lequel de ces exemples est typiquement un service SaaS ?",
+    options: ["Amazon EC2", "Azure Virtual Machines", "Microsoft 365 (Office)", "OpenStack"],
+    correct: [2],
+    explain: "Microsoft 365 est un SaaS : l'utilisateur accède à l'application directement via un navigateur sans installer quoi que ce soit. EC2 et Azure VM sont IaaS, OpenStack est un logiciel de cloud privé."
+  },
+  {
+    type: "qcm",
+    text: "Azure SQL Database et Azure Cosmos DB sont des exemples de quel type de service ?",
+    options: ["IaaS", "PaaS", "SaaS", "Serverless"],
+    correct: [1],
+    explain: "Les bases de données managées comme Azure SQL DB ou Cosmos DB sont des services PaaS : le fournisseur gère l'infrastructure, la disponibilité et les mises à jour du moteur de base de données."
+  },
+  {
+    type: "tf",
+    text: "Un fournisseur SaaS peut s'appuyer lui-même sur des services PaaS, qui utilisent à leur tour des services IaaS.",
+    correct: true,
+    explain: "C'est exactement le modèle d'empilement des services Cloud : SaaS → PaaS → IaaS. Un éditeur SaaS utilise souvent une plateforme PaaS pour développer son application, hébergée sur une infrastructure IaaS."
+  },
+  {
+    type: "qcm",
+    text: "Parmi ces caractéristiques, laquelle est propre au modèle PaaS et NON au IaaS ?",
+    options: [
+      "Le fournisseur gère la virtualisation",
+      "Le fournisseur fournit le runtime, les langages et les bibliothèques de développement",
+      "L'utilisateur peut choisir son système d'exploitation",
+      "Le facturation est à l'heure"
+    ],
+    correct: [1],
+    explain: "Le PaaS intègre le runtime et les outils de développement. En IaaS, l'utilisateur installe lui-même son OS et ses langages."
+  },
+
+  // ── PARTIE 3 : Modèles de déploiement ────────────────────────────────────
+  {
+    section: "Partie 3 — Modèles de Déploiement",
+    type: "qcm",
+    text: "Combien de modèles de déploiement le NIST définit-il pour le Cloud Computing ?",
+    options: ["2", "3", "4", "5"],
+    correct: [2],
+    explain: "Le NIST définit 4 modèles de déploiement : Cloud Public, Cloud Privé, Cloud Hybride et Cloud Communautaire."
+  },
+  {
+    type: "qcm",
+    text: "Quel modèle de déploiement combine les environnements Cloud Public et Cloud Privé en permettant la circulation des données et applications entre les deux ?",
+    options: ["Cloud Communautaire", "Cloud Multi-Cloud", "Cloud Hybride", "Cloud Distribué"],
+    correct: [2],
+    explain: "Le Cloud Hybride articule les environnements Public et Privé. Il permet l'allocation flexible des ressources et le 'Cloud Bursting' pour absorber les pics d'activité."
+  },
+  {
+    type: "tf",
+    text: "Dans un Cloud Hybride, les données sensibles sont typiquement stockées dans l'environnement Public tandis que les données moins critiques sont dans l'environnement Privé.",
+    correct: false,
+    explain: "C'est l'inverse. Les données critiques et confidentielles (ex : bases clients, secrets industriels) restent dans l'environnement Privé. L'environnement Public héberge les données moins sensibles."
+  },
+  {
+    type: "qcm",
+    text: "Qu'est-ce que le 'Cloud Bursting' dans un Cloud Hybride ?",
+    options: [
+      "Une panne simultanée du Cloud Public et Privé",
+      "Le recours ponctuel aux ressources du Cloud Public pour absorber une surcharge temporaire",
+      "La migration définitive vers le Cloud Public",
+      "Une technique de chiffrement des données inter-cloud"
+    ],
+    correct: [1],
+    explain: "Le Cloud Bursting permet d'utiliser temporairement le Cloud Public quand l'infrastructure Privée est saturée (ex : pic de trafic saisonnier), sans investir dans une capacité permanente."
+  },
+  {
+    type: "qcm",
+    text: "Parmi ces solutions, laquelle est une plateforme de Cloud privé ON-SITE (sur site) ?",
+    options: ["Amazon S3", "Azure Blob Storage", "OpenStack / VMware VCF", "Google Cloud Storage"],
+    correct: [2],
+    explain: "OpenStack et VMware VCF sont des logiciels permettant de construire sa propre infrastructure Cloud dans son propre datacenter. Les autres sont des services de Cloud Public."
+  },
+  {
+    type: "qcm",
+    text: "Quel est le principal avantage du Cloud Public par rapport au Cloud Privé ?",
+    options: [
+      "Meilleur contrôle sur la sécurité des données",
+      "Pas d'investissement initial en infrastructure et facturation à l'usage",
+      "Garantie de confidentialité totale des données",
+      "Possibilité de personnaliser entièrement le matériel"
+    ],
+    correct: [1],
+    explain: "Le Cloud Public élimine les investissements en capital (CapEx) et adopte un modèle OpEx (pay-as-you-use). La flexibilité et l'élasticité quasi-illimitée sont ses atouts majeurs."
+  },
+
+  // ── PARTIE 4 : Stockage Cloud ─────────────────────────────────────────────
+  {
+    section: "Partie 4 — Services de Stockage Cloud",
+    type: "qcm",
+    text: "Quel type de stockage Cloud organise les données en unités autonomes identifiées par un numéro unique, sans arborescence de dossiers ?",
+    options: ["Stockage fichier", "Stockage bloc", "Stockage objet", "Stockage en mémoire"],
+    correct: [2],
+    explain: "Le stockage objet stocke les données dans un environnement plat. Chaque objet possède un identifiant unique et des métadonnées riches. C'est le modèle d'Amazon S3, Azure Blob Storage et Google Cloud Storage."
+  },
+  {
+    type: "tf",
+    text: "Dans le stockage objet, un objet peut être modifié partiellement après sa création (mise à jour d'une partie de son contenu).",
+    correct: false,
+    explain: "Dans le stockage objet, un objet est immuable. Il ne peut pas être modifié partiellement : il doit être entièrement recréé pour être mis à jour."
+  },
+  {
+    type: "qcm",
+    text: "Amazon S3 garantit une durabilité de :",
+    options: ["99,99%", "99,999%", "99,999999999% (11 neuf)", "100%"],
+    correct: [2],
+    explain: "Amazon S3 est conçu pour offrir une durabilité de 99,999999999% (11 neuf), ce qui signifie qu'une perte de données est extrêmement improbable."
+  },
+  {
+    type: "qcm",
+    text: "Quel service de stockage AWS est un système de fichiers partagé, totalement élastique et sans serveur, compatible avec EC2, Lambda et les conteneurs ?",
+    options: ["Amazon S3", "Amazon EBS", "Amazon EFS", "Amazon Glacier"],
+    correct: [2],
+    explain: "Amazon EFS (Elastic File System) est un système de fichiers NFS managé, élastique (scale automatique jusqu'aux pétaoctets) et partageable simultanément par de nombreuses instances."
+  },
+  {
+    type: "qcm",
+    text: "Un service de streaming vidéo souhaite distribuer des films en haute définition à l'échelle mondiale avec faible latence. Quel type de stockage Cloud est le plus adapté ?",
+    options: [
+      "Stockage bloc (ex: Amazon EBS)",
+      "Stockage objet combiné à un CDN (ex: S3 + CloudFront)",
+      "Stockage fichier hiérarchique",
+      "Base de données relationnelle"
+    ],
+    correct: [1],
+    explain: "Le stockage objet est idéal pour les médias volumineux. Couplé à un CDN, il permet une distribution mondiale à faible latence, ce qui correspond exactement au cas d'usage décrit."
+  },
+
+  // ── PARTIE 5 : Sécurité et Chiffrement ───────────────────────────────────
+  {
+    section: "Partie 5 — Sécurité et Chiffrement",
+    type: "qcm",
+    text: "Quel type de chiffrement utilise une seule clé secrète pour chiffrer ET déchiffrer les données ?",
+    options: ["Chiffrement asymétrique", "Chiffrement symétrique", "Hachage cryptographique", "Chiffrement à clé publique"],
+    correct: [1],
+    explain: "Le chiffrement symétrique utilise une seule clé partagée. Exemples : DES, Triple DES, AES, Twofish. C'est généralement plus rapide que le chiffrement asymétrique."
+  },
+  {
+    type: "qcm",
+    text: "Quel algorithme de chiffrement symétrique est considéré comme la référence absolue et est utilisé notamment par le gouvernement américain ?",
+    options: ["DES", "Triple DES", "AES", "RSA"],
+    correct: [2],
+    explain: "L'AES (Advanced Encryption Standard) est la référence mondiale en matière de chiffrement symétrique. Azure SSE l'utilise avec des clés de 256 bits."
+  },
+  {
+    type: "tf",
+    text: "Le chiffrement RSA est un exemple de chiffrement symétrique.",
+    correct: false,
+    explain: "RSA est un algorithme de chiffrement ASYMÉTRIQUE. Il utilise une paire de clés : une clé publique pour chiffrer et une clé privée pour déchiffrer."
+  },
+  {
+    type: "qcm",
+    text: "Qu'est-ce que le 'BYOK' (Bring Your Own Key) dans Azure ?",
+    options: [
+      "Un protocole réseau propriétaire de Microsoft",
+      "Un modèle où le client apporte et contrôle ses propres clés de chiffrement",
+      "Un type de stockage bloc géré par le client",
+      "Une option de backup automatique des clés"
+    ],
+    correct: [1],
+    explain: "BYOK (Bring Your Own Key) est un modèle de gestion des clés côté serveur où le client génère et contrôle ses propres clés de chiffrement, offrant un niveau de contrôle plus élevé."
+  },
+  {
+    type: "qcm",
+    text: "Azure SSE (Storage Service Encryption) chiffre automatiquement les données au repos. Quel algorithme utilise-t-il par défaut ?",
+    options: ["DES 56 bits", "Triple DES 168 bits", "AES 256 bits", "RSA 2048 bits"],
+    correct: [2],
+    explain: "Azure SSE utilise le chiffrement AES 256 bits par défaut pour tous les nouveaux et anciens comptes de stockage. Il est activé par défaut et ne peut pas être désactivé."
+  },
+  {
+    type: "tf",
+    text: "Azure Disk Encryption (ADE) utilise BitLocker pour chiffrer les disques des machines virtuelles Linux.",
+    correct: false,
+    explain: "ADE utilise BitLocker pour les VMs Windows et DM-Crypt pour les VMs Linux. Ce sont les outils natifs de chiffrement de chaque OS."
+  },
+
+  // ── PARTIE 6 : Questions ouvertes ────────────────────────────────────────
+  {
+    section: "Partie 6 — Questions Ouvertes (Réflexion)",
+    type: "open",
+    text: "Expliquez en quelques lignes ce qu'est le 'vendor lock-in' (dépendance fournisseur) dans le contexte du Cloud Computing et comment une entreprise peut s'en prémunir.",
+    model: "<strong>Vendor lock-in</strong> : situation où une entreprise devient trop dépendante d'un seul fournisseur Cloud (ex : AWS, Azure) en raison des APIs propriétaires, formats de données ou services spécifiques utilisés. Un changement de fournisseur devient alors coûteux et complexe.<br><br><strong>Prémunitions possibles :</strong> adopter des technologies open-source (OpenStack, Kubernetes, Terraform), utiliser des API standardisées, adopter une stratégie multi-cloud, ou concevoir des architectures portables basées sur des conteneurs (Docker)."
+  },
+  {
+    type: "open",
+    text: "Un retailer en ligne connaît des pics de trafic importants lors du Black Friday. Expliquez comment une architecture Cloud Hybride avec le mécanisme de Cloud Bursting lui permettrait de gérer cette situation de manière optimale.",
+    model: "<strong>Architecture Cloud Hybride pour le Black Friday :</strong><br><br>• En temps normal, l'application tourne sur l'infrastructure <strong>Cloud Privée</strong> de l'entreprise pour des raisons de coût et de contrôle.<br>• Les données clients sensibles (base de données, transactions) restent en Cloud Privé pour des raisons de sécurité et de conformité.<br>• Lors du pic de trafic (Black Friday), le mécanisme de <strong>Cloud Bursting</strong> déploie automatiquement des ressources supplémentaires sur le <strong>Cloud Public</strong> (ex : AWS, Azure) pour absorber la surcharge.<br>• Après le pic, les ressources supplémentaires sont libérées et la facturation s'arrête (pay-as-you-use).<br>• <strong>Avantage</strong> : l'entreprise évite de sur-dimensionner son infrastructure privée toute l'année pour un pic occasionnel."
+  }
+];
+
+let scores = {};
+let answered = new Set();
+let totalMCQ = questions.filter(q => q.type !== 'open').length;
+
+function buildExam() {
+  const container = document.getElementById('examContainer');
+  container.innerHTML = '';
+  let currentSection = '';
+  let qIndex = 0;
+
+  questions.forEach((q, i) => {
+    if (q.section && q.section !== currentSection) {
+      currentSection = q.section;
+      const st = document.createElement('div');
+      st.className = 'section-title';
+      st.textContent = currentSection;
+      container.appendChild(st);
+    }
+    qIndex++;
+    const card = document.createElement('div');
+    card.className = 'question-card';
+    card.id = `q${i}`;
+
+    const qh = `<div class="q-header">
+      <span class="q-num">Q${qIndex}</span>
+      <span class="q-text">${q.text}</span>
+    </div>`;
+
+    if (q.type === 'qcm') {
+      const opts = q.options.map((o, oi) => `
+        <label class="option" id="opt${i}_${oi}">
+          <input type="radio" name="q${i}" value="${oi}" onchange="handleMCQ(${i}, ${oi})">
+          ${o}
+          <span class="badge" id="badge${i}_${oi}" style="display:none"></span>
+        </label>`).join('');
+      card.innerHTML = qh + `<div class="options">${opts}</div>
+        <div class="explain" id="exp${i}">${q.explain}</div>`;
+    } else if (q.type === 'tf') {
+      card.innerHTML = qh + `<div class="tf-options">
+        <button class="tf-btn" id="tf${i}_true" onclick="handleTF(${i}, true)">✓ Vrai</button>
+        <button class="tf-btn" id="tf${i}_false" onclick="handleTF(${i}, false)">✗ Faux</button>
+      </div>
+      <div class="explain" id="exp${i}">${q.explain}</div>`;
+    } else {
+      card.innerHTML = qh + `<div class="open-q">
+        <textarea id="open${i}" placeholder="Rédigez votre réponse ici..."></textarea>
+        <div class="model-answer" id="model${i}"><strong>Éléments de réponse attendus :</strong><br>${q.model}</div>
+      </div>`;
+    }
+
+    container.appendChild(card);
+  });
+}
+
+function handleMCQ(qi, selected) {
+  if (answered.has(qi)) return;
+  answered.add(qi);
+  const q = questions[qi];
+  const isCorrect = q.correct.includes(selected);
+  scores[qi] = isCorrect ? 1 : 0;
+
+  q.options.forEach((_, oi) => {
+    const opt = document.getElementById(`opt${qi}_${oi}`);
+    const badge = document.getElementById(`badge${qi}_${oi}`);
+    opt.classList.add('disabled');
+    if (q.correct.includes(oi)) {
+      opt.classList.add('correct');
+      badge.textContent = '✓ Correct';
+      badge.className = 'badge ok';
+      badge.style.display = '';
+    } else if (oi === selected) {
+      opt.classList.add('wrong');
+      badge.textContent = '✗ Faux';
+      badge.className = 'badge nope';
+      badge.style.display = '';
+    }
+  });
+
+  const card = document.getElementById(`q${qi}`);
+  card.classList.add(isCorrect ? 'answered-correct' : 'answered-wrong');
+  document.getElementById(`exp${qi}`).classList.add('show');
+  updateStats();
+}
+
+function handleTF(qi, val) {
+  if (answered.has(qi)) return;
+  answered.add(qi);
+  const q = questions[qi];
+  const isCorrect = (val === q.correct);
+  scores[qi] = isCorrect ? 1 : 0;
+
+  const trueBtn = document.getElementById(`tf${qi}_true`);
+  const falseBtn = document.getElementById(`tf${qi}_false`);
+  trueBtn.classList.add('disabled');
+  falseBtn.classList.add('disabled');
+
+  if (isCorrect) {
+    (val ? trueBtn : falseBtn).classList.add('selected-correct');
+  } else {
+    (val ? trueBtn : falseBtn).classList.add('selected-wrong');
+    (q.correct ? trueBtn : falseBtn).classList.add('reveal-correct');
+  }
+
+  const card = document.getElementById(`q${qi}`);
+  card.classList.add(isCorrect ? 'answered-correct' : 'answered-wrong');
+  document.getElementById(`exp${qi}`).classList.add('show');
+  updateStats();
+}
+
+function updateStats() {
+  const total = questions.filter(q => q.type !== 'open').length;
+  const pts = Object.values(scores).reduce((a,b)=>a+b,0);
+  const ans = answered.size;
+  document.getElementById('scoreVal').textContent = pts;
+  document.getElementById('answeredVal').textContent = ans;
+  document.getElementById('pctVal').textContent = total > 0 ? Math.round(pts/total*100)+'%' : '—';
+  const pct = Math.round(ans / questions.length * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `${ans} / ${questions.length} questions`;
+}
+
+function submitExam() {
+  // Reveal open question model answers
+  questions.forEach((q, i) => {
+    if (q.type === 'open') {
+      document.getElementById(`model${i}`).classList.add('show');
+    }
+    if (!answered.has(i) && q.type !== 'open') {
+      // mark unanswered as wrong
+      scores[i] = 0;
+      answered.add(i);
+      if (q.type === 'qcm') {
+        q.options.forEach((_, oi) => {
+          const opt = document.getElementById(`opt${i}_${oi}`);
+          opt.classList.add('disabled');
+          if (q.correct.includes(oi)) {
+            opt.classList.add('correct');
+            const badge = document.getElementById(`badge${i}_${oi}`);
+            badge.textContent = '✓ Correct';
+            badge.className = 'badge ok';
+            badge.style.display = '';
+          }
+        });
+        document.getElementById(`exp${i}`).classList.add('show');
+        document.getElementById(`q${i}`).classList.add('answered-wrong');
+      } else if (q.type === 'tf') {
+        document.getElementById(`tf${i}_true`).classList.add('disabled');
+        document.getElementById(`tf${i}_false`).classList.add('disabled');
+        (q.correct ? document.getElementById(`tf${i}_true`) : document.getElementById(`tf${i}_false`)).classList.add('reveal-correct');
+        document.getElementById(`exp${i}`).classList.add('show');
+        document.getElementById(`q${i}`).classList.add('answered-wrong');
+      }
+    }
+  });
+  updateStats();
+
+  const pts = Object.values(scores).reduce((a,b)=>a+b,0);
+  const total = questions.filter(q => q.type !== 'open').length;
+  const pct = Math.round(pts/total*100);
+  let grade, msg;
+  if (pct >= 90) { grade = `${pts}/${total} — Excellent !`; msg = "Maîtrise parfaite du Cloud Computing. Félicitations !"; }
+  else if (pct >= 70) { grade = `${pts}/${total} — Bien`; msg = "Bonne maîtrise des concepts. Quelques points à revoir."; }
+  else if (pct >= 50) { grade = `${pts}/${total} — Passable`; msg = "Les bases sont là, mais plusieurs notions méritent d'être approfondies."; }
+  else { grade = `${pts}/${total} — Insuffisant`; msg = "Reprenez le cours et retentez l'examen."; }
+
+  const rb = document.getElementById('resultBox');
+  document.getElementById('resultGrade').textContent = grade;
+  document.getElementById('resultMsg').textContent = msg;
+  rb.classList.add('show');
+  rb.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function resetExam() {
+  scores = {};
+  answered = new Set();
+  document.getElementById('resultBox').classList.remove('show');
+  buildExam();
+  updateStats();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+buildExam();
+updateStats();
+</script>
+</body>
+</html>
